@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CT87.A5.Dollaudio</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050505; overflow: hidden; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #e8e4da; }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #label { position: absolute; left: 10px; top: 8px; font: 600 13px/1 monospace; color: #cfc6b2; opacity: 0.8; pointer-events: none; }
+  #fps { position: absolute; left: 10px; bottom: 26px; font: 600 15px/1 monospace; color: #fff; background: rgba(0,0,0,0.55); padding: 4px 7px; border-radius: 3px; pointer-events: none; }
+  #copy { position: absolute; left: 10px; bottom: 6px; font-size: 11px; color: #a9a49a; pointer-events: none; }
+  #notice { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 12px; background: rgba(90,30,20,0.75); color: #ffe2d0; padding: 3px 10px; border-radius: 3px; }
+  #notice a { color: #ffd38a; }
+  #gate { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); font-size: 18px; cursor: pointer; }
+  #gate.on { display: flex; }
+  #open { position: absolute; right: 10px; top: 8px; background: #1b1a19; color: #e8e4da; border: 1px solid #44413c; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+  #panel { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; background: rgba(20,19,18,0.94); border-left: 1px solid #34322f; padding: 10px 12px; overflow-y: auto; box-sizing: border-box; display: none; }
+  #panel.on { display: block; }
+  #panel h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #e0a84a; }
+  .row { display: grid; grid-template-columns: 96px 1fr 56px; align-items: center; gap: 6px; margin: 3px 0; }
+  .row input { width: 100%; }
+  .row output { font: 12px monospace; text-align: right; color: #d8c9a8; }
+  button { background: #2a2826; color: #e8e4da; border: 1px solid #4a4640; border-radius: 3px; padding: 4px 8px; cursor: pointer; margin: 2px 2px 2px 0; }
+  button.on { background: #5a4520; border-color: #e0a84a; }
+  #settings { font: 11.5px/1.35 monospace; color: #bdb5a4; white-space: pre-wrap; background: #0f0e0d; padding: 6px; border-radius: 3px; user-select: all; }
+  #panel { width: 340px; }
+  .sub { font-size: 11.5px; color: #9a968c; margin: 2px 0; }
+  #panel label { font-size: 12px; } #panel select, #panel input[type=number] { background: #1b1a19; color: #e8e4da; border: 1px solid #44413c; }
+  #hairStyle { max-width: 280px; }
+  #mapT { border-collapse: collapse; font-size: 11.5px; width: 100%; } #mapT td, #mapT th { padding: 1px 3px; text-align: left; } #mapT input { width: 46px; }
+  .nz { border: 1px solid #34322f; padding: 3px; margin: 3px 0; font-size: 11.5px; } .nz.on { border-color: #e0a84a; } .nz input { width: 44px; }
+  button#rec.on { background: #d8402e; border-color: #d8402e; }
+  #links { margin-top: 10px; font-size: 12px; } #links a { color: #9ab8e0; margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas>
+  <div id="label">CT87.A5.Dollaudio</div>
+  <div id="notice">Open issues may make this version incomplete or wrong: <a href="ISSUES.html">see the issue report</a></div>
+  <div id="fps">… fps</div>
+  <div id="copy">© 2026 Michael Wahrman. All rights reserved.</div>
+  <div id="gate">Click for sound</div>
+  <button id="open">☰ Controls</button>
+  <div id="panel">
+    <button id="close">Hide ✕</button>
+    <h3>Ride</h3>
+    <div class="row"><span>Speed (m/s)</span><input id="speed" type="range" min="0.3" max="3" step="0.05"><output></output></div>
+    <div class="row"><span>Speed in room</span><input id="roomSpeed" type="range" min="0.05" max="1" step="0.05"><output></output></div>
+    <div class="row"><span>Stop at dolls</span><input id="stopTime" type="range" min="0" max="20" step="1"><output></output></div>
+    <div class="row"><span>Lamp flicker</span><input id="flicker" type="range" min="0" max="1" step="0.05"><output></output></div>
+    <div class="row"><span>Candle light</span><input id="candle" type="range" min="1" max="80" step="1"><output></output></div>
+    <div class="row"><span>Brightness</span><input id="bright" type="range" min="0.25" max="4" step="0.05"><output></output></div>
+    <button id="pause">Pause</button><button id="restart">Restart ride</button>
+    <h3>Sound</h3>
+    <button id="sound">Sound: on</button>
+    <div class="row"><span>Song volume</span><input id="songVol" type="range" min="0" max="1.5" step="0.01"><output></output></div>
+    <div class="row"><span>Track volume</span><input id="trackVol" type="range" min="0" max="1.5" step="0.01"><output></output></div>
+    <h3>Reverb</h3>
+    <div class="row"><span>Mix</span><input id="revMix" type="range" min="0" max="1" step="0.01"><output></output></div>
+    <div class="row"><span>Time (s)</span><input id="revTime" type="range" min="0.3" max="8" step="0.1"><output></output></div>
+    <div class="row"><span>Pre-delay (ms)</span><input id="revPre" type="range" min="0" max="200" step="1"><output></output></div>
+    <div class="row"><span>Brightness</span><input id="revBright" type="range" min="0" max="1" step="0.01"><output></output></div>
+    <h3>Doubling</h3>
+    <div class="row"><span>Mix</span><input id="dblMix" type="range" min="0" max="1" step="0.01"><output></output></div>
+    <div class="row"><span>Delay (ms)</span><input id="dblDelay" type="range" min="5" max="80" step="1"><output></output></div>
+    <div class="row"><span>Wobble (cents)</span><input id="dblWob" type="range" min="0" max="30" step="0.5"><output></output></div>
+    <div class="row"><span>Spread</span><input id="dblSpread" type="range" min="0" max="1" step="0.01"><output></output></div>
+    <button id="defaults">Default settings</button>
+    <h3>Current settings</h3>
+    <div id="settings"></div>
+    <!-- A2: CT68.B1's doll controls, all kept -->
+    <h3>Dolls: pose</h3>
+    <div class="sub">All three dolls are ganged: every control moves all of them.</div>
+    <div id="sliders"></div>
+    <button id="reset">Reset pose</button><button id="demo">Demo motion</button>
+    <h3>Dolls: perform</h3>
+    <button id="sing" title="S">Sing</button><button id="talk" title="T">Talk</button><button id="spin360" title="P">Spin 360°</button><br>
+    <button id="blinkOnce" title="B">Blink</button><button id="autoBlink" class="on">Auto blink: on</button>
+    <div class="sub" id="perfState"></div>
+    <h3>Dolls: candles</h3>
+    <button id="blowOut" title="O">Blow out candles</button><button id="relight">Light now</button>
+    <label>Dark for <input type="number" id="darkSecs" step="0.5" min="0" max="60" value="4" style="width:52px"> s</label>
+    <div class="row"><span>Flame level</span><input type="range" id="flameLevel" min="0" max="3" step="0.05" value="1"><output id="flameLevelO">1.00</output></div>
+    <div class="sub" id="candleState">The candles are lit.</div>
+    <h3>Dolls: Perlin noise</h3>
+    <button id="noise" title="N">Noise: off</button><button id="nzAdd">+ Add channel</button>
+    <label>All × <input type="number" id="nzAll" step="0.1" min="0" max="20" value="1" style="width:52px"></label>
+    <div id="nzList"></div>
+    <h3>Dolls: hair</h3>
+    <label>Style <select id="hairStyle">
+      <option value="a6" selected>Back, 0.55 thick, curls 0.60 opacity, solid top (A6 default)</option>
+      <option value="thin">Back, thinner, solid (A4 default)</option>
+      <option value="full">Back, full thickness</option>
+      <option value="sheer">Back, semi-transparent</option>
+      <option value="a3">As in A3</option>
+      <option value="custom">Custom</option>
+    </select></label>
+    <div class="row"><span>Thickness</span><input type="range" id="hairThick" min="0.3" max="1" step="0.05" value="0.55"><output id="hairThickO">0.55</output></div>
+    <div class="row"><span>Curl opacity</span><input type="range" id="hairOp" min="0.2" max="1" step="0.05" value="0.6"><output id="hairOpO">0.60</output></div>
+    <h3>Dolls: textures</h3>
+    <button id="texBtn">Show UV test texture</button>
+    <h3>Record video</h3>
+    <button id="rec" title="R">Record</button>
+    <div class="sub" id="recState">Records the picture and the sound, in real time. When you stop, the file is saved to your downloads.</div>
+    <h3>MIDI</h3>
+    <div class="sub" id="midiState">MIDI not connected</div>
+    <button id="midiBtn">Enable MIDI</button> <label>Channel <select id="chan"></select></label>
+    <div class="sub" id="last"></div>
+    <table id="mapT"><thead><tr><th>Control</th><th>CC</th><th></th></tr></thead><tbody id="map"></tbody></table>
+    <button id="mapReset">Default map</button>
+    <h3>Dolls: export</h3>
+    <button id="assBtn">Download .ass (this pose)</button><button id="poseBtn">Save pose .json</button>
+    <div class="sub">The .ass reaches the doll textures in ..\CT68.B1.Doll\: put it in a folder inside CT87.A5.Dollaudio (for example exports\) and run kick from CT87.A5.Dollaudio.</div>
+    <div id="links"><a href="CT87.A5.Dollaudio.html">About</a><a href="ISSUES.html">Issues</a><a href="LICENSES.html">Licences</a></div>
+  </div>
+</div>
+<script src="lib/three.r186.min.js"></script>
+<script src="lib/ct68_carolers.js"></script>
+<script src="CT87.A5.Dollaudio_sound.js"></script>
+<script src="CT87.A5.Dollaudio_song.js"></script>
+<script src="lib/ct68_ass_export.js"></script>
+<script src="lib/ct76_relief_mesh.js"></script>
+<script src="lib/ct72_core.js"></script>
+<script src="lib/green_face_fixed.js"></script>
+<script src="lib/reliefs/kali_1.js"></script>
+<script src="lib/reliefs/kali_2.js"></script>
+<script src="lib/reliefs/kali_3.js"></script>
+<script src="lib/reliefs/kali_4.js"></script>
+<script src="lib/reliefs/aztec_2.js"></script>
+<script src="lib/reliefs/aztec_3.js"></script>
+<script src="lib/reliefs/aztec_4.js"></script>
+<script>
+/* CT87.A5.Dollaudio — © 2026 Michael Wahrman. All rights reserved.
+ * A corridor, a corner, a room with CT68.B1's three caroler dolls on the left, CT85.A11's track (rails on sleepers) running
+ * past them and out into a second corridor. CT85's track sound; "This Aye Night" playing in the room, distant outside it.
+ * Reverb and doubling controls for Michael to find the settings that work. */
+'use strict';
+const $ = (id) => document.getElementById(id), V3 = THREE.Vector3;
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;   // CT68's tone
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030303); scene.fog = new THREE.FogExp2(0x030303, 0.02);   // A2 fix: thinner (A1: 0.045)
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
+
+// ---------------- textures and walls
+function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const R = (a, b) => a + Math.random() * (b - a);
+const stoneTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#4a443d'; g.fillRect(0, 0, w, h);
+  const rows = 8, rh = h / rows;
+  for (let r = 0; r < rows; r++) for (let x = (r % 2) * -40; x < w; x += 110) {
+    const l = R(52, 82); g.fillStyle = `rgb(${l},${l * 0.93},${l * 0.84})`; g.fillRect(x + 3, r * rh + 3, 104, rh - 6);
+    for (let k = 0; k < 18; k++) { g.fillStyle = `rgba(0,0,0,${R(0, 0.18)})`; g.beginPath(); g.ellipse(x + R(0, 110), r * rh + R(0, rh), R(2, 16), R(2, 9), R(0, 3), 0, 7); g.fill(); }
+  }
+});
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#2c2925'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 128) for (let x = 0; x < w; x += 128) { const l = R(40, 62); g.fillStyle = `rgb(${l},${l * 0.95},${l * 0.88})`; g.fillRect(x + 2, y + 2, 124, 124); }
+  for (let k = 0; k < 300; k++) { g.fillStyle = `rgba(0,0,0,${R(0, 0.2)})`; g.beginPath(); g.arc(R(0, w), R(0, h), R(1, 14), 0, 7); g.fill(); }
+});
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0xb8ab98, map: stoneTex, roughness: 0.95 });
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xa09a90, map: floorTex, roughness: 0.85 });
+const ceilMat = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 1 });
+// a box whose texture is tiled in metres (BoxGeometry faces: ±x, ±y, ±z, 4 vertices each)
+function box(x0, x1, y0, y1, z0, z1, mat, tile = 2.5) {
+  const w = x1 - x0, h = y1 - y0, d = z1 - z0, geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * dims[f][0] / tile, uv.getY(i) * dims[f][1] / tile); }
+  const m = new THREE.Mesh(geo, mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m;
+}
+const T = 0.4;                                  // wall thickness (room)
+// A3: the corridors are CT85.A11's hallway (from CT82): 5 m wide, 5.5 m high, grey brick walls and ceiling, plank floor,
+// two pipes along one wall, hanging bulbs; CT85's brick and floor textures, made the same way
+const CH = 5.5;
+const ROOM = { x0: -6, x1: 6, z0: -14, z1: 6, h: 7 };
+const MINE = { hw: 1.3, h: 2.9 };                // A5 item 16: CT72.A9's mine tunnel (half width, height)
+const DOOR = { z0: 1.2 - 1.0, z1: 1.2 + 1.0, h: 2.5 };   // A5: the room's doorways, just inside the tunnel's bore (A4: 5 m x 5.5 m)
+const grime = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${R(0, a)})`; const r = R(2, 40); g.beginPath(); g.ellipse(R(0, w), R(0, h), r, r * R(0.3, 1.5), R(0, 3), 0, 7); g.fill(); } };
+const brickTex = canvasTex(512, 512, (g, w, h) => {                       // CT85's texBrick
+  g.fillStyle = '#3a3a38'; g.fillRect(0, 0, w, h);
+  const rows = 22, bh = h / rows, bw = w / 6;
+  for (let r = 0; r < rows; r++) for (let c = -1; c < 7; c++) { const v = Math.round(R(70, 120)); g.fillStyle = `rgb(${v},${v - 2},${v - 5})`; g.fillRect(c * bw + (r % 2) * bw / 2 + 2, r * bh + 2, bw - 4, bh - 4); }
+  grime(g, w, h, 300, 0.12);
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${R(0.05, 0.2)})`; g.fillRect(R(0, w), 0, R(2, 14), h); }
+});
+const plankTex = canvasTex(1024, 1024, (g, w, h) => {                     // CT85's texFloor
+  g.fillStyle = '#4a4844'; g.fillRect(0, 0, w, h);
+  const n = 16, pw = w / n;
+  for (let i = 0; i < n; i++) for (let y = 0; y < h;) { const l = R(150, 600), v = Math.round(R(55, 95)); g.fillStyle = `rgb(${v},${v - 3},${v - 7})`; g.fillRect(i * pw + 1, y + 1, pw - 2, l - 2); y += l; }
+  grime(g, w, h, 500, 0.18);
+});
+const cBrick = new THREE.MeshStandardMaterial({ color: 0x7a7670, roughness: 0.95, map: brickTex });   // CT85's materials
+const cFloor = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.7, map: plankTex });
+const pipeM = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.5, metalness: 0.6 });
+const iron = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.5 });
+const cbox = (x0, x1, y0, y1, z0, z1, mat) => box(x0, x1, y0, y1, z0, z1, mat, mat === cFloor ? 8 : 4.5);   // CT85's tiling: brick 4.5 m, floor 8 m
+// A5 item 16: CT85's brick corridors (A3-A4) taken out; the mine tunnels are built after the track (below)
+// the room: A3 item 8, in CT85's brick and floor, as CT85's own room is (A1/A2: brown stone), so it matches the corridors
+const rBrick = new THREE.MeshStandardMaterial({ color: 0x9a968e, roughness: 0.95, map: brickTex });   // CT85's room brick
+const rFloor = new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.55, map: plankTex });   // CT85's room floor
+box(ROOM.x0, ROOM.x1, -0.4, 0, ROOM.z0, ROOM.z1, rFloor, 8);
+box(ROOM.x0 - T, ROOM.x1 + T, ROOM.h, ROOM.h + 0.5, ROOM.z0 - T, ROOM.z1 + T, cBrick, 4.5);
+box(ROOM.x0 - T, ROOM.x1 + T, 0, ROOM.h, ROOM.z1, ROOM.z1 + T, rBrick, 4.5);   // the wall across the track from the dolls
+box(ROOM.x0 - T, ROOM.x1 + T, 0, ROOM.h, ROOM.z0 - T, ROOM.z0, rBrick, 4.5);   // the far wall behind the dolls (the prisoners, the Aztec reliefs)
+for (const x of [ROOM.x0 - T, ROOM.x1]) {                                    // side walls with their doorways
+  box(x, x + T, 0, ROOM.h, ROOM.z0, DOOR.z0, rBrick, 4.5);
+  box(x, x + T, 0, ROOM.h, DOOR.z1, ROOM.z1, rBrick, 4.5);
+  box(x, x + T, DOOR.h, ROOM.h, DOOR.z0, DOOR.z1, rBrick, 4.5);
+}
+
+// ---------------- the track: CT85.A11's rails on sleepers (same gauge, rail tubes and sleeper size), on a new route
+const TRACK = [[-10, 0, 14.5], [-10, 0, 9], [-10, 0, 6.5],   // A5: a wider corner, for the tunnel (A4: [-10, 0, 5], [-9.75, 0, 3.0], [-8.8, 0, 1.75], [-7.4, 0, 1.25])
+    // A3: shorter corridors (A1/A2: 30 m and 32 m)
+  [-9.7, 0, 4.0], [-8.7, 0, 2.3], [-7.0, 0, 1.35], [-5, 0, 1.2],
+  [0, 0, 1.2], [5, 0, 1.2], [10, 0, 1.2], [18, 0, 1.2]];
+const track = new THREE.CatmullRomCurve3(TRACK.map(([x, y, z]) => new V3(x, y, z)), false, 'centripetal');
+const trackLen = track.getLength();
+{
+  const N = Math.ceil(trackLen / 0.25), steel = new THREE.MeshStandardMaterial({ color: 0x8a8a88, roughness: 0.35, metalness: 0.85 }), sleeperM = new THREE.MeshStandardMaterial({ color: 0x2e2a26, roughness: 0.9 });
+  for (const off of [-0.5, 0.5]) {
+    const pts = [];
+    for (let i = 0; i <= N; i++) { const u = i / N, p = track.getPointAt(u), t = track.getTangentAt(u), h = Math.hypot(t.x, t.z); pts.push(new V3(p.x - t.z / h * off, p.y + 0.09, p.z + t.x / h * off)); }
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, 0.05, 5), steel); m.receiveShadow = true; scene.add(m);
+  }
+  const ns = Math.floor(trackLen / 0.62), sl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.55, 0.09, 0.24), sleeperM, ns), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), rm = new THREE.Matrix4(), UP = new V3(0, 1, 0), O = new V3();
+  for (let i = 0; i < ns; i++) { const u = (i + 0.5) / ns, p = track.getPointAt(u), t = track.getTangentAt(u); rm.lookAt(O, t, UP); q.setFromRotationMatrix(rm); mt.compose(new V3(p.x, p.y + 0.04, p.z), q, new V3(1, 1, 1)); sl.setMatrixAt(i, mt); }
+  sl.receiveShadow = true; scene.add(sl);
+}
+// ---------------- A5 item 16: the mine tunnels in and out, CT72.A9.Eyes's abandoned mine, built with its own core (lib/ct72_core.js, unchanged):
+// a rock bore (vertical walls to the springing, an elliptic vault) on a dirt floor, timber sets every 1.6 m, rubble along the walls,
+// timber-framed portals at the room's doorways and rock at the two ends; warm lanterns. Its materials as CT72's ride.js makes them.
+const MC = window.CT61Core, mineTex = {}, mtex = (k) => mineTex[k] || (mineTex[k] = MC.canvasTexture(MC.texCanvas(k)));
+const MMAT = {
+  rock: new THREE.MeshStandardMaterial({ map: mtex('rock'), bumpMap: mtex('rock'), bumpScale: 4, roughness: 0.92, side: THREE.DoubleSide }),
+  dirt: new THREE.MeshStandardMaterial({ map: mtex('dirt'), bumpMap: mtex('dirt'), bumpScale: 2, roughness: 0.92 }),
+  timber: new THREE.MeshStandardMaterial({ map: mtex('timber'), bumpMap: mtex('timber'), bumpScale: 1.5, color: 0xb8a088, roughness: 0.95 }),
+};
+const mput = (key, geo, cast = true) => { const m = new THREE.Mesh(geo, MMAT[key]); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
+const tpath = { frame(s) {   // CT72's path interface: point p, tangent t, left l; straight on past either end of the track
+  const u = Math.min(1, Math.max(0, s / trackLen)), p = track.getPointAt(u), t = track.getTangentAt(u); t.y = 0; t.normalize();
+  if (s < 0) p.addScaledVector(t, s); else if (s > trackLen) p.addScaledVector(t, s - trackLen);
+  return { p, t, l: new V3(t.z, 0, -t.x) };
+} };
+const sX = (x) => { for (let u = 0; u < 1; u += 0.0002) if (track.getPointAt(u).x > x) return u * trackLen; return trackLen; };
+const mineSets = [];   // [s, side ±1 of the free wall] for the Kali reliefs
+const lanterns = [];
+{
+  const { hw, h } = MINE, sp = MC.springOf(MINE), amp = MC.rockAmp(hw), R = MC.rng(1961);
+  const tun = [[-0.6, sX(ROOM.x0 - 0.2), sX(ROOM.x0)], [sX(ROOM.x1 + 0.2), trackLen + 0.6, trackLen + 0.6]];   // [bore s0, bore s1, floor s1]
+  tun[1].push(sX(ROOM.x1));
+  tun.forEach(([s0, s1, f1, f0], k) => {
+    mput('dirt', MC.ribbon(tpath, k ? f0 : s0, k ? s1 : f1, [[hw + amp + 0.1, 0], [-hw - amp - 0.1, 0]], 2, 2), false);
+    mput('rock', MC.tunnelGeo(tpath, s0, s1, hw, h, sp, amp, 1)); mput('rock', MC.tunnelGeo(tpath, s0, s1, hw, h, sp, amp, -1));
+    // timber sets: two posts and a cap at the springing, a few lagging boards over it (CT72's ride.js)
+    const a = k ? s0 + 1.2 : s0 + 1.4, b = s1 - 1.0;
+    for (let s = a; s < b; s += 1.6) {
+      const f = tpath.frame(s), lean = (R() - 0.5) * 0.06;
+      for (const sd of [-1, 1]) {
+        const g = MC.frameBox(new V3(), f.l, f.t, 0, sp / 2, 0, 0.2, sp, 0.2, 1);
+        g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(f.t, sd * 0.035 + lean));
+        g.translate(f.p.x + f.l.x * sd * (hw - 0.1), f.p.y, f.p.z + f.l.z * sd * (hw - 0.1)); mput('timber', g);
+      }
+      mput('timber', MC.frameBox(f.p, f.l, f.t, (R() - 0.5) * 0.05, sp + 0.02, 0, 2 * hw + 0.25, 0.24, 0.24, 1));
+      for (let q = 0; q < 3; q++) if (R() < 0.6) mput('timber', MC.frameBox(f.p, f.l, f.t, (q - 1) * hw * 0.6, sp + 0.17, (R() - 0.5) * 0.3, 0.22, 0.04, 0.9 + R() * 0.5, 1));
+      if (!k) mineSets.push(s);
+    }
+    // a warm lantern on a cap every 5 m or so
+    for (let s = a + 0.8; s < b; s += 4.8) {
+      const f = tpath.frame(s), pos = f.p.clone().addScaledVector(f.l, hw * 0.45).add(new V3(0, sp - 0.25, 0));
+      const l = new THREE.PointLight(0xffa85c, 14, 9, 2); l.position.copy(pos); scene.add(l);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc080 })); glow.position.copy(pos); scene.add(glow);
+      lanterns.push({ l, I: 14, seed: lanterns.length * 3.7 });
+    }
+    // rubble along both walls
+    const items = [], n = Math.floor((s1 - s0) * 2.6);
+    for (const sd of [-1, 1]) for (let q = 0; q < n; q++) { const s = s0 + R() * (s1 - s0), big = R() * R(), sc = 0.05 + big * 0.17; items.push([s, sd * (hw - R() * 0.2 - sc * 0.3), sc, R() * 6.28]); }
+    const rub = new THREE.InstancedMesh(MC.rockGeo(31 + k, 2), MMAT.rock, items.length), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler();
+    items.forEach(([s, lat, sc, rot], i) => { const f = tpath.frame(s); rub.setMatrixAt(i, m4.compose(f.p.clone().addScaledVector(f.l, lat).add(new V3(0, sc * 0.35, 0)), qq.setFromEuler(e.set(rot * 0.3, rot, rot * 0.7)), new V3(sc * (0.8 + 0.4 * Math.sin(rot * 3)), sc, sc))); });
+    rub.castShadow = rub.receiveShadow = true; scene.add(rub);
+    // the rock at the far end of each tunnel (behind the start, past the end)
+    const fe = tpath.frame(k ? s1 - 0.05 : s0 + 0.05), N = fe.t.clone().multiplyScalar(k ? -1 : 1);
+    mput('rock', MC.rockPanel(fe.p, fe.l, MC.UP, N, -hw - amp - 0.2, hw + amp + 0.2, -0.05, h + amp + 0.2, amp, 0.22));
+  });
+  // portals at the room's doorways: CT72's rock face with a timber frame on the tunnel side, a timber frame on the room side
+  for (const [x, sign] of [[ROOM.x0 - T, -1], [ROOM.x1 + T, 1]]) {
+    const f = tpath.frame(sX(x)), dHw = (DOOR.z1 - DOOR.z0) / 2;
+    for (const q of MC.portal(f.p, f.l, f.t, sign, 0, dHw, DOOR.h, -hw - amp - 0.3, hw + amp + 0.3, h + amp + 0.3, amp)) mput(q.key, q.geo);
+    const fr = tpath.frame(sX(x + (sign < 0 ? T : -T))), al = -sign * 0.16;
+    for (const sd of [-1, 1]) mput('timber', MC.frameBox(fr.p, fr.l, fr.t, sd * (dHw + 0.12), (DOOR.h + 0.1) / 2, al, 0.24, DOOR.h + 0.1, 0.32, 1));
+    mput('timber', MC.frameBox(fr.p, fr.l, fr.t, 0, DOOR.h + 0.13, al, 2 * dHw + 0.62, 0.26, 0.34, 1));
+  }
+}
+const sAt = (pred) => { for (let u = 0; u < 1; u += 0.0002) if (pred(track.getPointAt(u))) return u * trackLen; return trackLen; };
+const S_IN = sAt(p => p.x > ROOM.x0), S_OUT = sAt(p => p.x > ROOM.x1), S_DOLLS = sAt(p => p.x > 0), S_CORNER = sAt(p => p.z < 3.5);
+
+// ---------------- lights
+const hemi = new THREE.HemisphereLight(0x6a6050, 0x2a2420, 0.6);   // A5: a faint fill everywhere, as CT72's mine (A4: 3.0)
+ scene.add(hemi);   // A4 item 14: turned down in the room (see tick) so shadows show   // A2 fix: the page was almost black (A1: 0x2a2620 / 0x080706, 0.9)
+function lamp(x, y, z, I = 30, dist = 16, color = 0xffb070) { const l = new THREE.PointLight(color, I, dist, 2); l.position.set(x, y, z); scene.add(l);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); b.position.copy(l.position); scene.add(b); return l; }
+// A4 item 14: the room's lamps flicker (each its own way; amount on the Flicker slider); the two over the track cast shadows
+const roomLamps = [];
+for (const [x, z, I, d] of [[-4, 5, 35, 20], [4, 5, 35, 20], [-4, -5, 18, 14], [4, -5, 18, 14]]) {   // A5 item 18: dimmer (A4: 90, 90, 45, 45)
+  const l = lamp(x, 6.2, z, I, d, 0xffffff); l.userData.I = I; roomLamps.push(l);
+  if (z > 0) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 22; }
+}
+roomLamps.forEach((l, i) => { l.userData.seed = i * 7.31; l.userData.out = 0; });
+function flicker(l, t, dt, amt) {   // a steady hum of small wobble, now and then a stutter or a drop-out
+  const u = l.userData, k = u.seed + t;
+  let f = 1 - 0.35 * (0.5 + 0.5 * Math.sin(k * 13.1) * Math.sin(k * 7.7 + 1.3));   // A5 item 18: deeper (A4: 0.18), more drop-outs (A4: 0.35 a second)
+  if (u.out > 0) { u.out -= dt; f *= Math.random() < 0.6 ? 0.02 : 0.4; } else if (Math.random() < dt * 0.9) u.out = 0.05 + Math.random() * 0.6;
+  l.intensity = u.I * (1 - amt + amt * f);
+}   // A2 fix: the room's own lamps
+const spot = new THREE.SpotLight(0xffe2b8, 60,   // A5 item 18: 60 (A4: 160)
+  18, 0.42, 0.6, 2);           // the light on the dolls, dimmed with their candles
+spot.position.set(1.5, 5.6, 3.5); spot.target.position.set(0, 1.2, -1.8);   // A4: at the dolls (DOLLS.z)
+spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0005;
+scene.add(spot, spot.target);
+const backLight = new THREE.PointLight(0xff9a50, 40, 16, 2); backLight.position.set(0, 4.5, -10); scene.add(backLight);   // a dim warm wash on the far wall
+
+// ---------------- the three dolls (CT68.B1's embed bundle), on a low plinth to the left of the track
+const DOLLS = new V3(0, 0, -1.8), DOLL_SCALE = 1.3, PLINTH = 0.45;   // A4 item 13: 3.0 m from the track (A3: 1.8 m, A1/A2: 3.6 m)
+box(-2.4, 2.4, 0, PLINTH, DOLLS.z - 0.7, DOLLS.z + 0.7, new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.8 }), 1);
+let carolers = null;
+CT68Carolers.create(THREE, { scale: DOLL_SCALE, roomLights: [spot], singing: true }).then((c) => {
+  carolers = c; c.group.position.set(DOLLS.x, PLINTH, DOLLS.z); scene.add(c.group);
+  c.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // A4 item 12: the green doll's face picture (from CT68's reference photo) had a dark patch over the nose; use the painted-out copy
+  const face = c.rigs[0].materials.find((m) => m.userData.part === 'face');
+  if (face && face.map && window.CT87_GREEN_FACE) { const im = new Image(); im.onload = () => { face.map.image = im; face.map.needsUpdate = true; }; im.src = window.CT87_GREEN_FACE; }
+}).catch((e) => console.error('dolls', e));
+
+// A5 item 17: the dead prisoners (skeleton pictures) taken out
+
+// ---------------- A3 items 9-11: high reliefs from CT76.A4.Highrelief's repository (its pictures and height maps, built
+// with its own relief_mesh.js at CT76's defaults: 1 m wide, 15 cm relief, 3 cm slab; then scaled up whole)
+const reliefShell = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.9 });
+const reliefs = [];
+async function relief(slug, size, x, y, z, rotY) {
+  const r = (window.CT76Reliefs || []).find((q) => q.slug === slug); if (!r) { console.warn('relief missing', slug); return; }
+  const img = new Image(); img.src = r.albedo; await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('picture ' + slug)); });
+  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+  const hp = CT76Relief.process(await CT76Relief.decodeHeight(r.depth.small), { step: 4 });   // a 256-cell grid (CT76's full grid is 1024)
+  const g = CT76Relief.buildPanel(THREE, hp, { widthM: 1, reliefM: 0.15, slabM: 0.03, frontMaterial: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), shellMaterial: reliefShell });
+  g.rotation.y = rotY; const bb0 = new THREE.Box3().setFromObject(g).getSize(new V3()); g.scale.setScalar(Math.min(size / Math.max(bb0.x, bb0.z), (size * 1.25) / bb0.y)); g.position.set(x, y, z);   // A5: fit inside size wide, 1.25 x size high
+  g.updateMatrixWorld(true); { const bb = new THREE.Box3().setFromObject(g); g.position.y += y - (bb.min.y + bb.max.y) / 2; }   // A5: centred on y
+  if (slug.startsWith('aztec')) g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(g); reliefs.push({ slug, g });
+}
+// item 9: Kali 1-4 down the left-hand wall of the corridor that leads to the room, in the order you meet them
+// A5: on the same wall as before (+x), now the tunnel's rock wall, between the timber sets, 1.15 m wide at most (A3-A4: 1.6 m)
+mineSets.slice(0, 5).forEach((s, i, a) => { if (i > 3 || !a[i + 1]) return; const f = tpath.frame((s + a[i + 1]) / 2), w = -(MINE.hw - 0.04); relief('kali_' + (i + 1), 1.15, f.p.x + f.l.x * w, 1.2, f.p.z + f.l.z * w, -Math.PI / 2).catch((e) => console.error(e)); });
+// item 10: the Aztec reliefs (aztec 2-4) behind the dolls: high on the far wall, above the prisoners
+[-4.05, 0, 4.05].forEach((x, i) => relief('aztec_' + (i + 2), 3.6, x, 3.7, ROOM.z0 + 0.005, 0).catch((e) => console.error(e)));   // A5 item 17: up to 3.6 m wide (A3-A4: 2.0 m), lower
+
+// ---------------- the ride
+const P = { speed: 1.0, paused: false, bright: 1, roomSpeed: 0.3, stopTime: 5, flicker: 1.0, candle: 8 };   // A5: flicker 1.0 (A4: 0.7); candle = the candles' light, times CT68's   // A4: stopTime = seconds stopped in front of the dolls; flicker = how much the room lamps flicker   // A3: roomSpeed = the speed in the room, times Speed   // A2 fix: bright = the Brightness slider
+const ride = { s: 0, fade: 1, hold: 0, stopped: false };
+function placeCamera() {
+  ride.s = Math.max(0, ride.s);                                            // A2 fix
+  const u = Math.min(1, ride.s / trackLen), p = track.getPointAt(u), ahead = track.getPointAt(Math.min(1, (ride.s + 3) / trackLen));
+  camera.position.set(p.x, p.y + 1.3, p.z);
+  // in the room the car turns its riders a little towards the dolls (a dark-ride habit; a liberty)
+  // A2 fix: blend the directions (A1 blended points, so mid-room the dolls slid out of the left of the picture)
+  const w = 0.9 * Math.max(0, Math.min(1, (ride.s - S_IN + 2) / 4)) * Math.max(0, Math.min(1, (S_OUT - ride.s) / 4));
+  const da = new V3(ahead.x, 1.25, ahead.z).sub(camera.position).normalize(), dd = new V3(DOLLS.x, 1.5, DOLLS.z).sub(camera.position).normalize();
+  camera.lookAt(camera.position.clone().add(da.lerp(dd, w).normalize()));
+}
+
+// ---------------- sound: CT85.A11's track sound (CT65.B3's synthesizer, unchanged) and the song in the room
+const synth = new CT61Sound.Synth(), speaker = new CT61Sound.Speaker(synth);
+synth.setScene = ((f) => function (v, lift, room, bees, loc, env) { f.call(this, v, lift, room, bees, loc, env); this.drone.target = 0; })(synth.setScene);   // track only, as CT85
+const DEF = { songVol: 0.8, trackVol: 0.8, revMix: 0.35, revTime: 2.4, revPre: 25, revBright: 0.5, dblMix: 0, dblDelay: 22, dblWob: 6, dblSpread: 0.5 };
+const A = Object.assign({}, DEF, { sound: true });
+let song = null, gestured = false;
+function b64ToBuf(b64) { const bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function makeIR(ctx, secs, bright) {                                        // a plain synthetic room: decaying noise, darker as it decays
+  const sr = ctx.sampleRate, n = Math.max(1, Math.floor(sr * secs)), ir = ctx.createBuffer(2, n, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr, env = Math.pow(10, -3 * t / secs), a = 0.05 + 0.9 * bright * Math.exp(-t / (secs * 0.35)); lp += a * ((Math.random() * 2 - 1) - lp); d[i] = lp * env; } }
+  return ir;
+}
+async function buildSong(ctx) {
+  const buf = await ctx.decodeAudioData(b64ToBuf(window.CT87_SONG_B64));
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
+  // doubling: a second copy, a little late, its delay slowly wobbled (a slight pitch drift), the two spread left and right
+  const dryG = g(1), dryPan = ctx.createStereoPanner(), dbl = ctx.createDelay(0.2), dblG = g(0), dblPan = ctx.createStereoPanner();
+  const lfo = ctx.createOscillator(), lfoG = g(0); lfo.frequency.value = 0.6; lfo.connect(lfoG).connect(dbl.delayTime); lfo.start();
+  const bus = g(1);
+  src.connect(dryG).connect(dryPan).connect(bus);
+  src.connect(dbl).connect(dblG).connect(dblPan).connect(bus);
+  // the room: direct sound and reverb; outside the room both are muffled and quieter, the direct sound more so
+  const direct = g(0), send = g(0), pre = ctx.createDelay(0.5), conv = ctx.createConvolver(), mix = g(1), muffle = ctx.createBiquadFilter(), out = g(0);
+  muffle.type = 'lowpass'; muffle.Q.value = 0.5;
+  bus.connect(direct).connect(mix); bus.connect(send).connect(pre).connect(conv).connect(mix);
+  mix.connect(muffle).connect(out).connect(ctx.destination);
+  src.start();
+  song = { ctx, src, dryG, dryPan, dbl, dblG, dblPan, lfoG, direct, send, pre, conv, muffle, out, irKey: '' };
+  applyAudio();
+}
+function applyAudio() {
+  synth.master = A.trackVol; synth.muted = !A.sound;
+  if (!song) return;
+  const t = song.ctx.currentTime, k = 0.05;
+  const key = A.revTime + '|' + A.revBright; if (key !== song.irKey) { song.conv.buffer = makeIR(song.ctx, A.revTime, A.revBright); song.irKey = key; }
+  song.pre.delayTime.setTargetAtTime(A.revPre / 1000, t, k);
+  const dm = A.dblMix;                                                     // 0: only the original; 1: the two equally loud
+  song.dryG.gain.setTargetAtTime(1 / (1 + dm), t, k); song.dblG.gain.setTargetAtTime(dm / (1 + dm), t, k);
+  song.dbl.delayTime.setTargetAtTime(A.dblDelay / 1000, t, k);
+  // wobble depth: a delay swing of d seconds at f Hz shifts the pitch by up to 2*pi*f*d (as a ratio); cents -> ratio
+  const ratio = Math.pow(2, A.dblWob / 1200) - 1; song.lfoG.gain.setTargetAtTime(Math.min(A.dblDelay / 1000 * 0.9, ratio / (2 * Math.PI * 0.6)), t, k);
+  const sp = dm > 0 ? A.dblSpread : 0; song.dryPan.pan.setTargetAtTime(-sp * 0.8, t, k); song.dblPan.pan.setTargetAtTime(sp * 0.8, t, k);
+}
+// how open the way to the room is: 1 inside; outside it falls off with the distance along the track to the doorway
+const FALL = 5;                                                             // metres for the level to fall to about a third (a liberty)
+function openness(s) { const d = s < S_IN ? S_IN - s : s > S_OUT ? s - S_OUT : 0; return Math.exp(-d / FALL); }
+function songFrame() {
+  if (!song) return;
+  const t = song.ctx.currentTime, o = openness(ride.s), d = camera.position.distanceTo(new V3(DOLLS.x, 1.6, DOLLS.z)), near = Math.min(1, 3.6 / Math.max(0.1, d));
+  const on = A.sound ? A.songVol : 0;
+  song.direct.gain.setTargetAtTime(o * o * near * (1 - 0.5 * A.revMix), t, 0.08);   // the direct sound is lost faster than the room's echo
+  song.send.gain.setTargetAtTime(A.revMix * 1.6 * Math.sqrt(o), t, 0.08);
+  song.muffle.frequency.setTargetAtTime(350 * Math.pow(2, 5.8 * o), t, 0.08);       // 350 Hz far away, about 19.5 kHz in the room
+  song.out.gain.setTargetAtTime(on, t, 0.08);
+}
+let jointN = -1;
+function trackFrame(v) {
+  synth.setScene(v, false, 0, 0, 0, null);
+  const j = Math.floor(ride.s / 1.5); if (j !== jointN) { if (jointN >= 0 && v > 0.05) synth.joint(v); jointN = j; }   // a rail joint every 1.5 m (CT65, CT85)
+}
+function startSound() {
+  if (!A.sound) return;
+  try { speaker.start(); } catch (e) { /* waits for a click */ }
+  if (speaker.ctx && !song && !song_building) { song_building = true; buildSong(speaker.ctx).catch((e) => console.error('song', e)); }
+  setTimeout(gate, 250);
+}
+let song_building = false;
+function gate() { $('gate').classList.toggle('on', A.sound && !(speaker.running)); }
+addEventListener('pointerdown', () => { gestured = true; startSound(); }, true);
+addEventListener('keydown', () => { gestured = true; startSound(); }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) speaker.suspend(); else startSound(); });
+addEventListener('pagehide', () => speaker.stop());
+
+// ---------------- controls
+const SL = { speed: [P, 'speed', (v) => v.toFixed(2)], roomSpeed: [P, 'roomSpeed', (v) => v.toFixed(2) + '×'], stopTime: [P, 'stopTime', (v) => v.toFixed(0) + ' s'], flicker: [P, 'flicker', (v) => Math.round(v * 100) + '%'], candle: [P, 'candle', (v) => v.toFixed(0) + '×'], bright: [P, 'bright', (v) => v.toFixed(2) + '×'], songVol: [A, 'songVol', (v) => Math.round(v * 100) + '%'], trackVol: [A, 'trackVol', (v) => Math.round(v * 100) + '%'],
+  revMix: [A, 'revMix', (v) => Math.round(v * 100) + '%'], revTime: [A, 'revTime', (v) => v.toFixed(1)], revPre: [A, 'revPre', (v) => v.toFixed(0)], revBright: [A, 'revBright', (v) => Math.round(v * 100) + '%'],
+  dblMix: [A, 'dblMix', (v) => v ? Math.round(v * 100) + '%' : 'off'], dblDelay: [A, 'dblDelay', (v) => v.toFixed(0)], dblWob: [A, 'dblWob', (v) => v.toFixed(1)], dblSpread: [A, 'dblSpread', (v) => Math.round(v * 100) + '%'] };
+function syncUI() {
+  for (const [id, [o, k, f]] of Object.entries(SL)) { const el = $(id); el.value = o[k]; el.nextElementSibling.textContent = f(o[k]); }
+  $('sound').textContent = A.sound ? 'Sound: on' : 'Sound: off'; $('sound').classList.toggle('on', A.sound);
+  $('pause').textContent = P.paused ? 'Go on' : 'Pause'; $('pause').classList.toggle('on', P.paused);
+  $('settings').textContent = `Reverb: mix ${Math.round(A.revMix * 100)}%, time ${A.revTime.toFixed(1)} s, pre-delay ${A.revPre} ms, brightness ${Math.round(A.revBright * 100)}%\n` +
+    `Doubling: mix ${A.dblMix ? Math.round(A.dblMix * 100) + '%' : 'off'}, delay ${A.dblDelay} ms, wobble ${A.dblWob} cents, spread ${Math.round(A.dblSpread * 100)}%\n` +
+    `Song ${Math.round(A.songVol * 100)}%, track ${Math.round(A.trackVol * 100)}%`;
+  gate();
+}
+for (const [id, [o, k]] of Object.entries(SL)) $(id).addEventListener('input', (e) => { o[k] = +e.target.value; applyAudio(); syncUI(); });
+$('sound').onclick = () => { A.sound = !A.sound; applyAudio(); if (A.sound) startSound(); syncUI(); };
+$('pause').onclick = () => { P.paused = !P.paused; syncUI(); };
+$('restart').onclick = () => { ride.s = 0; jointN = -1; ride.stopped = false; ride.hold = 0; };
+$('defaults').onclick = () => { Object.assign(A, DEF); applyAudio(); syncUI(); };
+$('open').onclick = () => { $('panel').classList.add('on'); $('open').style.display = 'none'; };
+$('close').onclick = () => { $('panel').classList.remove('on'); $('open').style.display = ''; };
+$('gate').onclick = () => startSound();
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.code === 'Space') { P.paused = !P.paused; syncUI(); e.preventDefault(); } if (e.key === 'h' || e.key === 'H') $('panel').classList.contains('on') ? $('close').onclick() : $('open').onclick(); });
+
+// ---------------- frame loop
+function fit() { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', fit); fit();
+let last = performance.now(), fpsN = 0, fpsT = 0, clock = 0;
+function tick(now) {
+  requestAnimationFrame(tick);                                            // A2 fix: ask for the next frame first, so one error cannot stop the picture
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; clock += dt;   // A2 fix: never negative (the first frame's clock can be behind, which made the ride position negative and three.js throw)
+  const inRoom = Math.max(0, Math.min(1, (ride.s - S_IN + 1) / 3)) * Math.max(0, Math.min(1, (S_OUT + 1 - ride.s) / 3));   // A3: ease down at the door, up at the far door
+  let v = P.paused ? 0 : P.speed * (1 - (1 - P.roomSpeed) * inRoom);
+  // A4 item 13: ease in, stop opposite the dolls for P.stopTime seconds, ease away
+  const toStop = S_DOLLS - ride.s;
+  if (P.stopTime > 0) { const BRAKE = 0.12;   // m/s²: brake to the stop and pull away at this rate
+    if (!ride.stopped && toStop > 0) v = Math.min(v, 0.04 + Math.sqrt(2 * BRAKE * toStop)); else if (ride.stopped && ride.hold <= 0) v = Math.min(v, 0.04 + Math.sqrt(2 * BRAKE * Math.max(0, -toStop))); }
+  if (P.stopTime > 0 && !ride.stopped && ride.s < S_DOLLS && ride.s + v * dt >= S_DOLLS) { ride.s = S_DOLLS; ride.stopped = true; ride.hold = P.stopTime; }
+  if (ride.hold > 0) { if (!P.paused) ride.hold -= dt; v = 0; }
+  ride.s += v * dt;
+  hemi.intensity = 0.6 * (1 - 0.6 * inRoom);   // A5: fainter still in the room (A4: 3.0, 35 % in the room)
+  lanterns.forEach((q) => { q.l.intensity = q.I * MC.flicker(q.seed, clock, 0.12); });   // CT72's lantern flicker
+  roomLamps.forEach((l) => flicker(l, clock, dt, P.flicker));
+  if (ride.s > trackLen - 1.5) { ride.s = 0; jointN = -1; ride.stopped = false; ride.hold = 0; }                // loop the ride
+  const fadeIn = Math.min(1, ride.s / 2), fadeOut = Math.min(1, (trackLen - 1.5 - ride.s) / 3);
+  renderer.toneMappingExposure = 1.1 * P.bright * Math.max(0, Math.min(fadeIn, fadeOut));
+  placeCamera();
+  if (window.CT87Dolls) CT87Dolls.frame(clock, dt);                       // A2: demo motion, panel state
+  if (carolers) { carolers.update(clock); carolers.rigs.forEach((r) => { if (r.light) { r.light.intensity *= P.candle; r.light.distance *= Math.sqrt(P.candle); } }); }   // A5 item 18: the candles light the room
+  trackFrame(v); songFrame();
+  renderer.render(scene, camera);
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = (fpsN / fpsT).toFixed(0) + ' fps'; fpsN = 0; fpsT = 0; }
+}
+applyAudio(); syncUI(); startSound(); requestAnimationFrame(tick);
+window.CT87 = { ride, P, A, songFrame, placeCamera, speaker, DOLL_SCALE, get song() { return song; }, openness, S_IN, S_OUT, S_DOLLS, roomLamps, hemi, tick, lanterns, tpath, trackLen, camera, renderer, scene, get carolers() { return carolers; }, reliefs };   // for checking
+</script>
+<script src="CT87.A5.Dollaudio_dolls.js"></script>
+</body>
+</html>

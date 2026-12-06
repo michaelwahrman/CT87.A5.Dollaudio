@@ -1,0 +1,22 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>CT87.A5.Dollaudio — open issues and questions</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--mute:#5b5b57;--line:#d9d6cc;--code:#f0ede4;--accent:#8a5a00;--fail:#b3261e;--warn:#8a5a00;--rev:#1d4ed8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171715;--fg:#e9e7e1;--mute:#a9a69d;--line:#3a3934;--code:#24231f;--accent:#e0b25a;--fail:#ff8a80;--warn:#e0b25a;--rev:#93b4ff}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:1100px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.6em}h2{font-size:1.3em;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:2em}h3{font-size:1.1em}
+table{border-collapse:collapse;display:block;overflow-x:auto;margin:1em 0;font-size:.92em}
+th,td{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left}th{background:var(--code)}
+pre{background:var(--code);padding:12px;overflow-x:auto;white-space:pre-wrap;border-radius:4px;font-size:.88em}
+code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.92em}pre code{padding:0;background:none}
+a{color:var(--accent)} .FAIL{color:var(--fail);font-weight:600}.WARN{color:var(--warn);font-weight:600}.REVIEW{color:var(--rev);font-weight:600}
+.copy{float:right;font-size:.8em;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:3px;padding:2px 8px}
+</style></head><body><h1>CT87.A5.Dollaudio — open issues and questions</h1>
+<p>© 2026 Michael Wahrman. All rights reserved. Updated 2026-12-05. While any of these are open, <code>index.html</code> shows a notice linking here.</p>
+<h2>Questions waiting for Michael</h2>
+<table><thead><tr><th>#</th><th>Question</th><th>Meanwhile</th></tr></thead><tbody><tr><td>~~Q3~~</td><td>Answered in A5: skeletons removed. Was: <strong>Prisoners:</strong> skeleton pictures with drawn chains, blurred (pictures in <code>images\A3_*</code>). Right look?</td><td>Skeletons.</td></tr><tr><td>Q4</td><td><strong>Distance falloff</strong> (5 m to a third, muffled outside; chart in <code>..\CT87.A1.Dollaudio\images\A1_chart_song_distance.jpg</code>): right amount?</td><td>Fixed.</td></tr></tbody></table>
+<p>Answered: Q1 (F, fantasy), Q2 (all of CT68's controls kept: done in A2). Q5, Q6 withdrawn (nothing is shared unless Michael says so).</p>
+<h2>Known issues</h2>
+<table><thead><tr><th>#</th><th>Issue</th></tr></thead><tbody><tr><td>I1</td><td>Not heard: I can't hear the result; all sound checks are numbers read from the audio graph.</td></tr><tr><td>I2</td><td>Done: opened from the disk (file://) in headless Chrome, no errors.</td></tr><tr><td>I3</td><td>Out of focus is a baked blur, not depth of field.</td></tr><tr><td>I4</td><td>The page is about 8 MB of scripts (song 6 MB, pictures 1.8 MB), so it takes a moment to load.</td></tr><tr><td>I5</td><td>A2: recording is real time only (no "every frame" mode as in CT68), and was tested only with the pane hidden.</td></tr><tr><td>I6</td><td>A2: no real MIDI device was tried.</td></tr><tr><td>I10</td><td>A5: the flicker and candle light were judged from still pictures only; the pane did not run frames while I checked.</td></tr><tr><td>I8</td><td>A4: about 20 fps in the browser pane with the shadows on; slower machines may stutter.</td></tr><tr><td>I9</td><td>A4: the texture flicker fix (item 15) not seen in motion by me.</td></tr><tr><td>I7</td><td>A3: the 7 reliefs add about 17 MB of scripts and 925 k triangles; slower to load.</td></tr></tbody></table><script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='copy';b.textContent='Copy';
+b.onclick=function(){var t=p.querySelector('code').innerText;try{navigator.clipboard.writeText(t);b.textContent='Copied';}catch(e){b.textContent='Select and copy';}};
+p.insertBefore(b,p.firstChild);});
+</script></body></html>
